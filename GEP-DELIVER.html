@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>GEP DELIVER — Portfolio & Project Tracker</title>
+
+<!-- SheetJS for Excel import/export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- Chart.js for charts -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+
+<style>
+:root{
+  --blue:#0168A7;--blue-dark:#015A90;--blue-light:#0191D0;--blue-pale:#EFF6FF;
+  --green:#059669;--amber:#D97706;--slate:#64748B;--red:#EF4444;
+  --bg:#EFF4F9;--white:#fff;--border:#E2E8F0;
+  --text:#1E293B;--muted:#64748B;--faint:#94A3B8;
+  --radius:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
+
+/* ── HEADER ── */
+#header{background:linear-gradient(135deg,var(--blue) 0%,var(--blue-light) 100%);color:#fff;padding:0 28px;box-shadow:0 2px 20px rgba(1,104,167,.35);position:sticky;top:0;z-index:100}
+.hdr-top{max-width:1320px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:16px 0 6px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:42px;height:42px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.logo-mark span{color:var(--blue);font-family:'Syne',sans-serif;font-weight:800;font-size:18px}
+.logo-text .name{font-family:'Syne',sans-serif;font-weight:800;font-size:22px;letter-spacing:-0.5px;line-height:1}
+.logo-text .sub{font-size:9px;opacity:.65;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.hdr-stats{display:flex;gap:24px;align-items:center}
+.hdr-stat{text-align:center;opacity:.9}
+.hdr-stat .val{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;line-height:1}
+.hdr-stat .lbl{font-size:9px;letter-spacing:.9px;text-transform:uppercase;margin-top:2px;opacity:.75}
+.hdr-actions{display:flex;gap:8px;align-items:center}
+.btn-white{background:#fff;color:var(--blue);border:none;border-radius:8px;padding:9px 16px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.12);transition:all .15s}
+.btn-white:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.btn-outline{background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 14px;font-weight:600;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;transition:all .15s}
+.btn-outline:hover{background:rgba(255,255,255,.25)}
+.nav-tabs{max-width:1320px;margin:0 auto;display:flex;gap:2px;padding-top:10px}
+.tab{background:transparent;border:none;color:#fff;padding:9px 20px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;border-radius:6px 6px 0 0;border-bottom:2px solid transparent;transition:all .15s;opacity:.75}
+.tab.active{background:rgba(255,255,255,.18);opacity:1;border-bottom:2px solid #fff;font-weight:700}
+.tab:hover:not(.active){background:rgba(255,255,255,.1);opacity:1}
+
+/* ── CONTENT WRAPPER ── */
+#content{max-width:1320px;margin:0 auto;padding:24px 28px}
+
+/* ── VIEWS ── */
+.view{display:none}.view.active{display:block}
+
+/* ── FILTER BAR ── */
+.filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.inp{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff;transition:border-color .15s;color:var(--text)}
+.inp:focus{border-color:var(--blue)}
+.inp-search{flex:1 1 260px;padding-left:34px}
+.search-wrap{position:relative;flex:1 1 260px}
+.search-wrap .icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none;font-size:14px}
+select.inp{width:auto;padding:9px 12px;cursor:pointer}
+.count-badge{margin-left:auto;font-size:12px;color:var(--faint);font-weight:500;white-space:nowrap}
+
+/* ── TABLE ── */
+.card{background:#fff;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+.tbl-wrap{overflow-x:auto}
+thead tr{background:#F8FAFC;border-bottom:1.5px solid var(--border)}
+th{padding:10px 14px;text-align:left;font-weight:700;color:var(--muted);font-size:10px;letter-spacing:.7px;text-transform:uppercase;white-space:nowrap;cursor:pointer;user-select:none}
+th:hover{color:var(--blue)}
+td{padding:11px 14px;border-bottom:1px solid #F1F5F9}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .1s}
+tbody tr:hover{background:var(--blue-pale)}
+.cell-title{font-weight:700;color:var(--text);line-height:1.3}
+.cell-sub{font-size:11px;color:var(--faint);margin-top:2px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
+.stars{letter-spacing:1px}
+.ver-badge{background:#F1F5F9;color:#475569;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+.ibt{background:none;border:none;cursor:pointer;padding:5px;border-radius:6px;font-size:14px;transition:background .12s;line-height:1}
+.ibt:hover{background:#E2E8F0}
+.ibt.del:hover{background:#FEE2E2}
+.link-cell{color:var(--blue);font-size:12px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:3px}
+.empty-state{text-align:center;padding:60px 0;color:var(--faint)}
+.empty-state .ico{font-size:40px;margin-bottom:12px}
+.empty-state .ttl{font-weight:700;color:var(--muted);font-size:15px}
+.empty-state .sub{font-size:12px;margin-top:5px}
+
+/* ── KPI CARDS ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:20px}
+.kpi-card{background:#fff;border-radius:var(--radius);padding:20px;border:1px solid var(--border);border-left:4px solid var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.04);transition:transform .15s,box-shadow .15s}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(1,104,167,.12)}
+.kpi-ico{font-size:22px;margin-bottom:8px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1}
+.kpi-lbl{font-weight:700;color:var(--text);font-size:13px;margin-top:6px}
+.kpi-sub{color:var(--faint);font-size:11px;margin-top:3px}
+
+/* ── CHARTS ── */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px}
+.chart-card{background:#fff;border-radius:var(--radius);padding:22px;border:1px solid var(--border);box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.chart-title{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--text);margin-bottom:18px}
+.chart-box{position:relative;height:210px}
+
+/* ── RECENT LIST ── */
+.recent-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F8FAFC}
+.recent-row:last-child{border-bottom:none}
+
+/* ── KANBAN ── */
+.kanban-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.kanban-col{background:#fff;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.kanban-hdr{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.kanban-hdr .col-name{font-weight:700;font-size:13px}
+.kanban-hdr .col-count{color:#fff;border-radius:10px;padding:2px 9px;font-size:11px;font-weight:800}
+.kanban-body{padding:12px;min-height:200px}
+.k-card{border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px;transition:all .15s;cursor:default}
+.k-card:hover{border-color:var(--blue);box-shadow:0 3px 10px rgba(1,104,167,.12)}
+.k-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.k-card-title{font-weight:700;font-size:13px;line-height:1.35;margin-bottom:5px;color:var(--text)}
+.k-card-desc{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.45}
+.k-card-foot{display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid #F1F5F9;margin-top:4px}
+
+/* ── PORTFOLIO ── */
+.port-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.port-banner{background:linear-gradient(135deg,var(--blue) 0%,var(--blue-light) 50%,#00B4D8 100%);border-radius:14px;padding:22px 28px;color:#fff;margin-bottom:24px;display:flex;gap:40px;flex-wrap:wrap}
+.port-stat .val{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1}
+.port-stat .lbl{font-size:11px;opacity:.8;margin-top:4px}
+.port-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px}
+.p-card{background:#fff;border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;transition:all .18s}
+.p-card:hover{box-shadow:0 8px 24px rgba(1,104,167,.15);transform:translateY(-2px);border-color:#93C5FD}
+.p-card-accent{height:5px}
+.p-card-body{padding:16px}
+.p-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.p-card-title{font-weight:800;font-size:14px;line-height:1.35;margin-bottom:6px}
+.p-card-desc{font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:12px;min-height:38px}
+.p-card-foot{border-top:1px solid #F1F5F9;padding-top:10px;display:flex;justify-content:space-between;align-items:center}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:300;display:none;justify-content:flex-end}
+.modal-bg.open{display:flex}
+.modal-panel{background:#fff;width:500px;max-width:100vw;height:100vh;overflow-y:auto;box-shadow:-8px 0 40px rgba(0,0,0,.18);animation:slideIn .22s ease}
+@keyframes slideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.modal-hdr{background:linear-gradient(135deg,var(--blue),var(--blue-light));color:#fff;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+.modal-hdr .ttl{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;line-height:1}
+.modal-hdr .sub{font-size:11px;opacity:.7;margin-top:4px}
+.modal-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:32px;height:32px;border-radius:8px;font-size:20px;font-weight:700;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:24px;display:flex;flex-direction:column;gap:16px}
+.form-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:5px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-pri{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:11px 20px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s;flex:1}
+.btn-pri:hover{background:var(--blue-dark);transform:translateY(-1px);box-shadow:0 4px 12px rgba(1,104,167,.3)}
+.btn-sec{background:#F1F5F9;color:#475569;border:none;border-radius:8px;padding:11px 18px;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-sec:hover{background:#E2E8F0}
+.form-actions{display:flex;gap:10px;padding-top:8px}
+.impact-btns{display:flex;gap:8px;margin-top:2px}
+.star-btn{width:38px;height:38px;border:2px solid var(--border);border-radius:8px;background:#fff;font-size:17px;cursor:pointer;transition:all .12s}
+.star-btn.active{border-color:#F59E0B;background:#FEF3C7}
+.err{background:#FEE2E2;color:#DC2626;padding:9px 12px;border-radius:8px;font-size:12px;font-weight:600}
+
+/* ── DELETE CONFIRM ── */
+.del-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:400;display:none;align-items:center;justify-content:center}
+.del-modal.open{display:flex}
+.del-box{background:#fff;border-radius:14px;padding:28px;width:360px;box-shadow:0 8px 40px rgba(0,0,0,.2);text-align:center}
+.del-box .ico{font-size:40px;margin-bottom:12px}
+.del-box .ttl{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;margin-bottom:8px}
+.del-box .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.del-actions{display:flex;gap:10px;justify-content:center}
+.btn-red{background:#EF4444;color:#fff;border:none;border-radius:8px;padding:10px 20px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:28px;right:28px;background:#1E293B;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 4px 24px rgba(0,0,0,.2);z-index:500;opacity:0;transform:translateY(16px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .charts-row{grid-template-columns:1fr}
+  .kanban-grid{grid-template-columns:1fr}
+  .hdr-stats{display:none}
+  #content{padding:16px}
+  .filter-bar{gap:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="hdr-top">
+    <div class="logo">
+      <div class="logo-mark"><span>G</span></div>
+      <div class="logo-text">
+        <div class="name">GEP DELIVER</div>
+        <div class="sub">Portfolio &amp; Project Tracker</div>
+      </div>
+    </div>
+    <div class="hdr-stats">
+      <div class="hdr-stat"><div class="val" id="hs-total">0</div><div class="lbl">Total</div></div>
+      <div class="hdr-stat"><div class="val" id="hs-shipped">0</div><div class="lbl">Shipped</div></div>
+      <div class="hdr-stat"><div class="val" id="hs-active">0</div><div class="lbl">Active</div></div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn-outline" onclick="importExcel()" title="Import Excel or CSV">📥 Import</button>
+      <button class="btn-outline" onclick="exportExcel()" title="Export to Excel">📤 Export</button>
+      <button class="btn-white" onclick="openModal()">＋ New Deliverable</button>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab active" data-view="table">📋 All Deliverables</button>
+    <button class="tab" data-view="dashboard">📊 Dashboard</button>
+    <button class="tab" data-view="kanban">🗂 Kanban</button>
+    <button class="tab" data-view="portfolio">🏆 Portfolio</button>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="content">
+
+  <!-- TABLE VIEW -->
+  <div id="view-table" class="view active">
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="icon">🔍</span>
+        <input class="inp inp-search" id="searchInput" placeholder="Search title, client, use case…" oninput="renderTable()"/>
+      </div>
+      <select class="inp" id="fmtFilter" style="width:auto" onchange="renderTable()">
+        <option value="">All Formats</option>
+      </select>
+      <select class="inp" id="statusFilter" style="width:auto" onchange="renderTable()">
+        <option value="">All Statuses</option>
+        <option>Planned</option><option>In Progress</option><option>Shipped</option>
+      </select>
+      <span class="count-badge" id="countBadge"></span>
+    </div>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="setSort('title')">Title <span id="srt-title"></span></th>
+              <th onclick="setSort('format')">Format <span id="srt-format"></span></th>
+              <th onclick="setSort('status')">Status <span id="srt-status"></span></th>
+              <th onclick="setSort('date')">Date <span id="srt-date"></span></th>
+              <th onclick="setSort('client')">Client <span id="srt-client"></span></th>
+              <th onclick="setSort('impactScore')">Impact <span id="srt-impactScore"></span></th>
+              <th onclick="setSort('revisions')">Rev. <span id="srt-revisions"></span></th>
+              <th>Team</th>
+              <th>Link</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="view-dashboard" class="view">
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title" id="barChartTitle">Monthly Shipped Output</div>
+        <div class="chart-box"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Format Mix (Shipped)</div>
+        <div class="chart-box"><canvas id="pieChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="padding:22px">
+      <div class="chart-title" style="margin-bottom:14px">Recent Shipped Deliverables</div>
+      <div id="recentList"></div>
+    </div>
+  </div>
+
+  <!-- KANBAN VIEW -->
+  <div id="view-kanban" class="view">
+    <div class="kanban-grid" id="kanbanGrid"></div>
+  </div>
+
+  <!-- PORTFOLIO VIEW -->
+  <div id="view-portfolio" class="view">
+    <div class="port-header">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--text)">Year-End Portfolio</div>
+        <div style="color:var(--muted);font-size:13px;margin-top:3px">All shipped deliverables</div>
+      </div>
+      <select class="inp" id="portYear" style="width:auto;padding:9px 14px;font-weight:700" onchange="renderPortfolio()"></select>
+    </div>
+    <div class="port-banner" id="portBanner"></div>
+    <div class="port-grid" id="portGrid"></div>
+  </div>
+
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg" id="modalBg" onclick="handleModalBgClick(event)">
+  <div class="modal-panel">
+    <div class="modal-hdr">
+      <div>
+        <div class="ttl" id="modalTitle">Log New Deliverable</div>
+        <div class="sub" id="modalSub">Add to your tracker and portfolio</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="formErr" class="err" style="display:none"></div>
+      <input type="hidden" id="fId"/>
+      <div>
+        <label class="form-label">Title *</label>
+        <input class="inp" id="fTitle" placeholder="e.g. GEP Analytics Dashboard v2"/>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="form-label">Format</label>
+          <select class="inp" id="fFormat"></select>
+        </div>
+        <div>
+          <label class="form-label">Status</label>
+          <select class="inp" id="fStatus">
+            <option>Planned</option><option>In Progress</option><option>Shipped</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label class="form-label">Date</label>
+          <input type="date" class="inp" id="fDate"/>
+        </div>
+        <div>
+          <label class="form-label">Revision / Version</label>
+          <input type="number" min="0" class="inp" id="fRevisions" value="1"/>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Client / Stakeholder</label>
+        <input class="inp" id="fClient" placeholder="e.g. Internal IT, Marketing"/>
+      </div>
+      <div>
+        <label class="form-label">Use Case</label>
+        <input class="inp" id="fUseCase" placeholder="One-line purpose summary"/>
+      </div>
+      <div>
+        <label class="form-label">Description</label>
+        <textarea class="inp" id="fDescription" placeholder="Features, outcomes, tech stack, notes…" style="min-height:80px;resize:vertical;line-height:1.55"></textarea>
+      </div>
+      <div>
+        <label class="form-label">Shareable Link</label>
+        <input class="inp" id="fLink" placeholder="https://…"/>
+      </div>
+      <div>
+        <label class="form-label">Team / Collaborators</label>
+        <input class="inp" id="fTeam" placeholder="Yash, Priya, Rajan  (comma-separated)"/>
+      </div>
+      <div>
+        <label class="form-label">Impact Score</label>
+        <div class="impact-btns" id="impactBtns">
+          <button class="star-btn" data-s="1" onclick="setImpact(1)">★</button>
+          <button class="star-btn" data-s="2" onclick="setImpact(2)">★</button>
+          <button class="star-btn" data-s="3" onclick="setImpact(3)">★</button>
+          <button class="star-btn" data-s="4" onclick="setImpact(4)">★</button>
+          <button class="star-btn" data-s="5" onclick="setImpact(5)">★</button>
+          <span style="align-self:center;font-size:12px;color:var(--faint);margin-left:4px" id="impactLabel">3 / 5</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-pri" onclick="saveItem()">💾 Save Deliverable</button>
+        <button class="btn-sec" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="del-modal" id="delModal">
+  <div class="del-box">
+    <div class="ico">🗑️</div>
+    <div class="ttl">Delete Deliverable?</div>
+    <div class="sub">This action cannot be undone.</div>
+    <div class="del-actions">
+      <button class="btn-sec" onclick="closeDelModal()">Cancel</button>
+      <button class="btn-red" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HIDDEN FILE INPUT for import -->
+<input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(event)"/>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const FORMATS = ["App","PPT","Video","Automation","AI","Design","Dashboard","Script","Report"];
+const STATUSES = ["Planned","In Progress","Shipped"];
+const FORMAT_COLORS = {
+  App:"#0168A7",PPT:"#E65100",Video:"#7B1FA2",Automation:"#00695C",
+  AI:"#1565C0",Design:"#AD1457",Dashboard:"#4527A0",Script:"#37474F",Report:"#BF6900"
+};
+const STATUS_CFG = {
+  "Planned":    {color:"#64748B",bg:"#F1F5F9"},
+  "In Progress":{color:"#D97706",bg:"#FFFBEB"},
+  "Shipped":    {color:"#059669",bg:"#ECFDF5"},
+};
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const EXCEL_COLS = ["id","title","format","status","date","client","useCase","description","link","team","impactScore","revisions"];
+
+const SAMPLE_DATA = [
+  {id:"s1",title:"GEP REDACT Chrome Extension",format:"App",status:"Shipped",revisions:8,link:"",date:"2026-03-25",client:"Internal IT",useCase:"Data privacy & web redaction",description:"MV3 Chrome extension with overlay redaction, Find & Redact, multi-tab broadcast, undo stack.",team:["Yash"],impactScore:5},
+  {id:"s2",title:"GEP PDF Redaction Desktop Tool",format:"App",status:"Shipped",revisions:6,link:"",date:"2026-03-28",client:"Internal IT",useCase:"Offline PDF redaction for legal & compliance",description:"Electron portable .exe with canvas redaction, OCR, watermarking, 50-level undo.",team:["Yash"],impactScore:5},
+  {id:"s3",title:"PowerShell TISAX Compliance Scanner",format:"Script",status:"Shipped",revisions:3,link:"",date:"2026-03-22",client:"IT Compliance",useCase:"TISAX audit readiness & HTML report generation",description:"Read-only PowerShell scanner generating HTML compliance reports.",team:["Yash"],impactScore:4},
+  {id:"s4",title:"AI Video Editor — React + Node.js",format:"AI",status:"Shipped",revisions:5,link:"",date:"2026-03-15",client:"Marketing",useCase:"AI-powered video scripting & export",description:"Ollama/Qwen video editor with scene breakdown, SRT, Premiere Pro XML, DaVinci Resolve export.",team:["Yash"],impactScore:4},
+  {id:"s5",title:"Portfolio & Project Tracker",format:"Dashboard",status:"Shipped",revisions:2,link:"",date:"2026-03-31",client:"Internal",useCase:"Live delivery tracker and year-end portfolio",description:"This dashboard — KPIs, Kanban, portfolio view, Excel import/export.",team:["Yash"],impactScore:4},
+  {id:"s6",title:"Procurement Analytics PPT",format:"PPT",status:"Planned",revisions:0,link:"",date:"2026-04-10",client:"Leadership",useCase:"Quarterly procurement performance deck",description:"",team:["Yash","Priya"],impactScore:3},
+];
+
+let items = [];
+let sortField = "date", sortDir = "desc";
+let deleteTarget = null;
+let impactVal = 3;
+let barChartInst = null, pieChartInst = null;
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  // populate format selects
+  FORMATS.forEach(f => {
+    document.getElementById("fmtFilter").innerHTML += `<option value="${f}">${f}</option>`;
+    document.getElementById("fFormat").innerHTML += `<option value="${f}">${f}</option>`;
+  });
+
+  // load from localStorage
+  try {
+    const saved = localStorage.getItem("gep_deliver_v3");
+    items = saved ? JSON.parse(saved) : SAMPLE_DATA.map(d=>({...d}));
+  } catch { items = SAMPLE_DATA.map(d=>({...d})); }
+
+  renderAll();
+
+  // nav tabs
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + tab.dataset.view).classList.add("active");
+      if (tab.dataset.view === "dashboard") renderDashboard();
+      if (tab.dataset.view === "kanban") renderKanban();
+      if (tab.dataset.view === "portfolio") renderPortfolio();
+    });
+  });
+}
+
+function save() {
+  try { localStorage.setItem("gep_deliver_v3", JSON.stringify(items)); } catch {}
+}
+
+function renderAll() {
+  updateHeaderStats();
+  renderTable();
+}
+
+function updateHeaderStats() {
+  document.getElementById("hs-total").textContent = items.length;
+  document.getElementById("hs-shipped").textContent = items.filter(d=>d.status==="Shipped").length;
+  document.getElementById("hs-active").textContent = items.filter(d=>d.status==="In Progress").length;
+}
+
+// ─── TABLE ─────────────────────────────────────────────────────────────────
+function setSort(f) {
+  if (sortField === f) sortDir = sortDir === "asc" ? "desc" : "asc";
+  else { sortField = f; sortDir = "asc"; }
+  document.querySelectorAll("[id^='srt-']").forEach(el => el.textContent = "");
+  const el = document.getElementById("srt-"+f);
+  if (el) el.textContent = sortDir === "asc" ? " ↑" : " ↓";
+  renderTable();
+}
+
+function getFiltered() {
+  const q = (document.getElementById("searchInput")?.value||"").toLowerCase();
+  const fmt = document.getElementById("fmtFilter")?.value||"";
+  const st  = document.getElementById("statusFilter")?.value||"";
+  return items.filter(d => {
+    const txt = [d.title,d.client,d.useCase,d.description].join(" ").toLowerCase();
+    return (!q||txt.includes(q)) && (!fmt||d.format===fmt) && (!st||d.status===st);
+  }).sort((a,b) => {
+    let va=a[sortField]??"", vb=b[sortField]??"";
+    if (typeof va==="string"){va=va.toLowerCase();vb=vb.toLowerCase();}
+    return va<vb?(sortDir==="asc"?-1:1):va>vb?(sortDir==="asc"?1:-1):0;
+  });
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  document.getElementById("countBadge").textContent = `${filtered.length} of ${items.length} deliverables`;
+  const tbody = document.getElementById("tableBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="ico">📭</div><div class="ttl">No deliverables found</div><div class="sub">Adjust filters or add a new one</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtered.map(item => {
+    const sc = STATUS_CFG[item.status]||STATUS_CFG["Planned"];
+    const fc = FORMAT_COLORS[item.format]||"#64748B";
+    const team = Array.isArray(item.team) ? item.team.join(", ") : (item.team||"—");
+    const stars = starsHtml(item.impactScore||0);
+    const linkCell = item.link
+      ? `<a class="link-cell" href="${escHtml(item.link)}" target="_blank" rel="noreferrer">🔗 Open</a>`
+      : `<span style="color:#CBD5E1;font-size:11px">—</span>`;
+    return `<tr>
+      <td><div class="cell-title">${escHtml(item.title)}</div><div class="cell-sub">${escHtml(item.useCase||"")}</div></td>
+      <td><span class="tag" style="background:${fc}18;color:${fc}">${item.format}</span></td>
+      <td><span class="tag" style="background:${sc.bg};color:${sc.color}">${item.status}</span></td>
+      <td style="color:var(--muted);font-size:12px;white-space:nowrap">${fmtDate(item.date)}</td>
+      <td style="font-size:12px;white-space:nowrap">${escHtml(item.client||"—")}</td>
+      <td><span class="stars" style="font-size:12px">${stars}</span></td>
+      <td style="text-align:center"><span class="ver-badge">v${item.revisions||1}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${escHtml(team)}</td>
+      <td>${linkCell}</td>
+      <td><div style="display:flex;gap:2px">
+        <button class="ibt" onclick="openModal('${item.id}')" title="Edit">✏️</button>
+        <button class="ibt del" onclick="openDelModal('${item.id}')" title="Delete">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const shipped = items.filter(d=>d.status==="Shipped");
+  const inProg  = items.filter(d=>d.status==="In Progress");
+  const planned = items.filter(d=>d.status==="Planned");
+  const avgImp  = shipped.length ? (shipped.reduce((s,d)=>s+(d.impactScore||0),0)/shipped.length).toFixed(1) : "—";
+  const yr = new Date().getFullYear();
+  document.getElementById("barChartTitle").textContent = `Monthly Shipped Output — ${yr}`;
+
+  // KPI
+  document.getElementById("kpiGrid").innerHTML = [
+    {ico:"📦",val:items.length,lbl:"Total Deliverables",sub:"all time",color:"#0168A7"},
+    {ico:"✅",val:shipped.length,lbl:"Shipped",sub:`${items.length?Math.round(shipped.length/items.length*100):0}% delivery rate`,color:"#059669"},
+    {ico:"⚡",val:inProg.length,lbl:"In Progress",sub:"currently active",color:"#D97706"},
+    {ico:"📋",val:planned.length,lbl:"Planned",sub:"in backlog",color:"#64748B"},
+    {ico:"⭐",val:avgImp,lbl:"Avg Impact Score",sub:"shipped only",color:"#F59E0B"},
+  ].map(k=>`
+    <div class="kpi-card" style="border-left-color:${k.color}">
+      <div class="kpi-ico">${k.ico}</div>
+      <div class="kpi-val" style="color:${k.color}">${k.val}</div>
+      <div class="kpi-lbl">${k.lbl}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join("");
+
+  // Bar chart
+  const monthData = MONTHS.map((m,i) => shipped.filter(d=>d.date?.startsWith(`${yr}-${String(i+1).padStart(2,"0")}`)).length);
+  if (barChartInst) barChartInst.destroy();
+  barChartInst = new Chart(document.getElementById("barChart"), {
+    type:"bar",
+    data:{ labels:MONTHS, datasets:[{ label:"Shipped", data:monthData, backgroundColor:"#0168A7", borderRadius:5 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false},ticks:{font:{size:11}}}, y:{grid:{color:"#F1F5F9"},ticks:{font:{size:11},precision:0}} } }
+  });
+
+  // Pie chart
+  const fmtData = FORMATS.map(f=>({name:f,val:shipped.filter(d=>d.format===f).length})).filter(f=>f.val>0);
+  if (pieChartInst) pieChartInst.destroy();
+  pieChartInst = new Chart(document.getElementById("pieChart"), {
+    type:"doughnut",
+    data:{ labels:fmtData.map(f=>f.name), datasets:[{ data:fmtData.map(f=>f.val), backgroundColor:fmtData.map(f=>FORMAT_COLORS[f.name]||"#64748B"), borderWidth:2, borderColor:"#fff" }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"bottom", labels:{ font:{size:11}, boxWidth:10 } } }, cutout:"62%" }
+  });
+
+  // Recent
+  const recent = shipped.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,6);
+  document.getElementById("recentList").innerHTML = recent.length
+    ? recent.map(item=>{
+        const fc = FORMAT_COLORS[item.format]||"#64748B";
+        const team = Array.isArray(item.team)?item.team.join(", "):(item.team||"");
+        return `<div class="recent-row">
+          <span class="tag" style="background:${fc}18;color:${fc};min-width:76px;justify-content:center">${item.format}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(item.title)}</div>
+            <div style="font-size:11px;color:var(--faint);margin-top:1px">${escHtml(item.client||"")}${team?` · ${escHtml(team)}`:""}</div>
+          </div>
+          <div style="font-size:11px;color:var(--faint);white-space:nowrap">${fmtDateShort(item.date)}</div>
+          <span class="stars" style="font-size:11px">${starsHtml(item.impactScore||0)}</span>
+          <span class="ver-badge">v${item.revisions||1}</span>
+        </div>`;
+      }).join("")
+    : `<div style="color:var(--faint);font-size:13px">No shipped deliverables yet.</div>`;
+}
+
+// ─── KANBAN ──────────────────────────────────────────────────────────────────
+function renderKanban() {
+  document.getElementById("kanbanGrid").innerHTML = STATUSES.map(status=>{
+    const sc = STATUS_CFG[status];
+    const cols = items.filter(d=>d.status===status);
+    const cards = cols.map(item=>{
+      const fc = FORMAT_COLORS[item.format]||"#64748B";
+      const team = Array.isArray(item.team)?item.team.join(", "):(item.team||"");
+      return `<div class="k-card">
+        <div class="k-card-top">
+          <span class="tag" style="background:${fc}18;color:${fc}">${item.format}</span>
+          <div style="display:flex;gap:2px">
+            <button class="ibt" onclick="openModal('${item.id}')" style="font-size:12px">✏️</button>
+            <button class="ibt del" onclick="openDelModal('${item.id}')" style="font-size:12px">🗑️</button>
+          </div>
+        </div>
+        <div class="k-card-title">${escHtml(item.title)}</div>
+        ${item.useCase?`<div class="k-card-desc">${escHtml(item.useCase)}</div>`:""}
+        <div class="k-card-foot">
+          <div style="font-size:11px;color:var(--faint)">${escHtml(item.client||"—")}</div>
+          <span class="stars" style="font-size:11px">${starsHtml(item.impactScore||0)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10px;color:#CBD5E1">
+          <span>${fmtDate(item.date)}</span>
+          <span class="ver-badge">v${item.revisions||1}</span>
+        </div>
+        ${team?`<div style="font-size:10px;color:var(--faint);margin-top:5px">👥 ${escHtml(team)}</div>`:""}
+      </div>`;
+    }).join("") || `<div style="text-align:center;color:#CBD5E1;font-size:12px;padding-top:24px">No items</div>`;
+    return `<div class="kanban-col">
+      <div class="kanban-hdr" style="background:${sc.bg}">
+        <div class="col-name" style="color:${sc.color}">${status}</div>
+        <span class="col-count" style="background:${sc.color}">${cols.length}</span>
+      </div>
+      <div class="kanban-body">${cards}</div>
+    </div>`;
+  }).join("");
+}
+
+// ─── PORTFOLIO ───────────────────────────────────────────────────────────────
+function renderPortfolio() {
+  const years = [...new Set(items.filter(d=>d.date).map(d=>d.date.slice(0,4)))].sort().reverse();
+  const yr = new Date().getFullYear();
+  const sel = document.getElementById("portYear");
+  const curVal = sel.value || String(yr);
+  sel.innerHTML = (years.length?years:[String(yr)]).map(y=>`<option value="${y}" ${y===curVal?"selected":""}>${y}</option>`).join("");
+  const pyear = sel.value || curVal;
+  const portItems = items.filter(d=>d.status==="Shipped"&&d.date?.startsWith(pyear)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const avgImp = portItems.length?(portItems.reduce((s,d)=>s+(d.impactScore||0),0)/portItems.length).toFixed(1):"—";
+  document.getElementById("portBanner").innerHTML = [
+    {val:portItems.length,lbl:"Deliverables Shipped"},
+    {val:new Set(portItems.map(d=>d.format)).size,lbl:"Unique Formats"},
+    {val:new Set(portItems.map(d=>d.client).filter(Boolean)).size,lbl:"Clients Served"},
+    {val:avgImp,lbl:"Avg Impact Score"},
+    {val:portItems.reduce((s,d)=>s+(d.revisions||1),0),lbl:"Total Revisions"},
+  ].map(s=>`<div class="port-stat"><div class="val">${s.val}</div><div class="lbl">${s.lbl}</div></div>`).join("");
+  document.getElementById("portGrid").innerHTML = portItems.length
+    ? portItems.map(item=>{
+        const fc = FORMAT_COLORS[item.format]||"#64748B";
+        const team = Array.isArray(item.team)?item.team.join(", "):(item.team||"");
+        const linkBtn = item.link?`<a class="link-cell" href="${escHtml(item.link)}" target="_blank" rel="noreferrer">🔗</a>`:"";
+        return `<div class="p-card">
+          <div class="p-card-accent" style="background:linear-gradient(90deg,${fc},${fc}55)"></div>
+          <div class="p-card-body">
+            <div class="p-card-top">
+              <span class="tag" style="background:${fc}18;color:${fc}">${item.format}</span>
+              <span class="stars" style="font-size:12px">${starsHtml(item.impactScore||0)}</span>
+            </div>
+            <div class="p-card-title">${escHtml(item.title)}</div>
+            <div class="p-card-desc">${escHtml(item.description||item.useCase||"—")}</div>
+            <div class="p-card-foot">
+              <div>
+                <div style="font-size:12px;font-weight:600">${escHtml(item.client||"—")}</div>
+                <div style="font-size:10px;color:#CBD5E1;margin-top:2px">${fmtDate(item.date)}</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                ${team?`<span style="font-size:10px;color:var(--faint)">👥 ${escHtml(team)}</span>`:""}
+                <span class="ver-badge">v${item.revisions||1}</span>
+                ${linkBtn}
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join("")
+    : `<div class="card" style="padding:60px;text-align:center;color:var(--faint)"><div style="font-size:40px;margin-bottom:12px">📭</div><div style="font-weight:600;font-size:15px;color:var(--muted)">No shipped deliverables for ${pyear}</div></div>`;
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal(id) {
+  const item = id ? items.find(d=>d.id===id) : null;
+  document.getElementById("modalTitle").textContent = item ? "Edit Deliverable" : "Log New Deliverable";
+  document.getElementById("modalSub").textContent = item ? "Update delivery details" : "Add to your tracker and portfolio";
+  document.getElementById("fId").value = item?.id||"";
+  document.getElementById("fTitle").value = item?.title||"";
+  document.getElementById("fFormat").value = item?.format||"App";
+  document.getElementById("fStatus").value = item?.status||"Planned";
+  document.getElementById("fDate").value = item?.date||today();
+  document.getElementById("fRevisions").value = item?.revisions??1;
+  document.getElementById("fClient").value = item?.client||"";
+  document.getElementById("fUseCase").value = item?.useCase||"";
+  document.getElementById("fDescription").value = item?.description||"";
+  document.getElementById("fLink").value = item?.link||"";
+  const team = Array.isArray(item?.team)?item.team.join(", "):(item?.team||"");
+  document.getElementById("fTeam").value = team;
+  document.getElementById("formErr").style.display="none";
+  setImpact(item?.impactScore??3);
+  document.getElementById("modalBg").classList.add("open");
+}
+
+function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
+function handleModalBgClick(e) { if(e.target===document.getElementById("modalBg")) closeModal(); }
+
+function setImpact(v) {
+  impactVal = v;
+  document.querySelectorAll(".star-btn").forEach(btn=>{
+    btn.classList.toggle("active", parseInt(btn.dataset.s)<=v);
+  });
+  document.getElementById("impactLabel").textContent = `${v} / 5`;
+}
+
+function saveItem() {
+  const title = document.getElementById("fTitle").value.trim();
+  if (!title) { showErr("Title is required."); return; }
+  const id = document.getElementById("fId").value;
+  const teamRaw = document.getElementById("fTeam").value;
+  const team = teamRaw.split(",").map(t=>t.trim()).filter(Boolean);
+  const newItem = {
+    id: id||Date.now().toString(),
+    title,
+    format: document.getElementById("fFormat").value,
+    status: document.getElementById("fStatus").value,
+    date:   document.getElementById("fDate").value,
+    revisions: parseInt(document.getElementById("fRevisions").value)||1,
+    client: document.getElementById("fClient").value.trim(),
+    useCase: document.getElementById("fUseCase").value.trim(),
+    description: document.getElementById("fDescription").value.trim(),
+    link: document.getElementById("fLink").value.trim(),
+    team, impactScore: impactVal,
+  };
+  if (id && items.find(d=>d.id===id)) {
+    items = items.map(d=>d.id===id?newItem:d);
+  } else {
+    items.push(newItem);
+  }
+  save(); renderAll(); closeModal();
+  toast("✅ Deliverable saved");
+}
+
+function showErr(msg) {
+  const el = document.getElementById("formErr");
+  el.textContent = msg; el.style.display="block";
+}
+
+// ─── DELETE ──────────────────────────────────────────────────────────────────
+function openDelModal(id) { deleteTarget=id; document.getElementById("delModal").classList.add("open"); }
+function closeDelModal()  { deleteTarget=null; document.getElementById("delModal").classList.remove("open"); }
+function confirmDelete()  {
+  items = items.filter(d=>d.id!==deleteTarget);
+  save(); renderAll(); closeDelModal();
+  toast("🗑️ Deleted");
+}
+
+// ─── EXCEL IMPORT ────────────────────────────────────────────────────────────
+function importExcel() { document.getElementById("fileInput").click(); }
+
+function handleFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const wb = XLSX.read(ev.target.result, {type:"array"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:""});
+      if (!rows.length) { toast("⚠️ Empty file"); return; }
+      const imported = rows.map((r,i) => ({
+        id:          r.id||`imp-${Date.now()}-${i}`,
+        title:       r.title||r.Title||"Untitled",
+        format:      r.format||r.Format||"App",
+        status:      r.status||r.Status||"Planned",
+        date:        r.date||r.Date||today(),
+        client:      r.client||r.Client||"",
+        useCase:     r.useCase||r["Use Case"]||r.usecase||"",
+        description: r.description||r.Description||"",
+        link:        r.link||r.Link||"",
+        team:        parseTeam(r.team||r.Team||""),
+        impactScore: parseInt(r.impactScore||r["Impact Score"]||r.impactscore||3)||3,
+        revisions:   parseInt(r.revisions||r.Revisions||r.version||1)||1,
+      }));
+      // merge: replace existing ids, append new
+      const existIds = new Set(items.map(d=>d.id));
+      let added=0, updated=0;
+      imported.forEach(imp=>{
+        if (existIds.has(imp.id)) { items=items.map(d=>d.id===imp.id?imp:d); updated++; }
+        else { items.push(imp); added++; }
+      });
+      save(); renderAll();
+      toast(`📥 Imported: ${added} added, ${updated} updated`);
+    } catch(err) { toast("❌ Import failed: " + err.message); }
+    e.target.value="";
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseTeam(raw) {
+  if (Array.isArray(raw)) return raw;
+  return String(raw).split(",").map(t=>t.trim()).filter(Boolean);
+}
+
+// ─── EXCEL EXPORT ────────────────────────────────────────────────────────────
+function exportExcel() {
+  const rows = items.map(d => ({
+    id:           d.id,
+    title:        d.title,
+    format:       d.format,
+    status:       d.status,
+    date:         d.date,
+    client:       d.client||"",
+    useCase:      d.useCase||"",
+    description:  d.description||"",
+    link:         d.link||"",
+    team:         Array.isArray(d.team)?d.team.join(", "):(d.team||""),
+    impactScore:  d.impactScore||3,
+    revisions:    d.revisions||1,
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+
+  // column widths
+  ws["!cols"] = [
+    {wch:18},{wch:40},{wch:12},{wch:14},{wch:12},{wch:22},{wch:35},{wch:50},{wch:40},{wch:25},{wch:12},{wch:10}
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Deliverables");
+
+  // summary sheet
+  const shipped = items.filter(d=>d.status==="Shipped");
+  const summaryRows = [
+    {Metric:"Total Deliverables",Value:items.length},
+    {Metric:"Shipped",Value:shipped.length},
+    {Metric:"In Progress",Value:items.filter(d=>d.status==="In Progress").length},
+    {Metric:"Planned",Value:items.filter(d=>d.status==="Planned").length},
+    {Metric:"Avg Impact Score",Value:shipped.length?(shipped.reduce((s,d)=>s+(d.impactScore||0),0)/shipped.length).toFixed(1):"—"},
+    {Metric:"Export Date",Value:new Date().toLocaleDateString("en-IN")},
+  ];
+  const ws2 = XLSX.utils.json_to_sheet(summaryRows);
+  ws2["!cols"]=[{wch:24},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws2, "KPI Summary");
+
+  XLSX.writeFile(wb, `GEP-DELIVER-${today()}.xlsx`);
+  toast("📤 Exported to Excel");
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtDate(d){ return d?new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—"; }
+function fmtDateShort(d){ return d?new Date(d).toLocaleDateString("en-IN",{day:"2-digit",month:"short"}):"—"; }
+function today(){ return new Date().toISOString().split("T")[0]; }
+function starsHtml(n){ return [1,2,3,4,5].map(s=>`<span style="color:${s<=n?"#F59E0B":"#E2E8F0"}">★</span>`).join(""); }
+
+let toastTimer;
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2800);
+}
+
+// ─── START ───────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
